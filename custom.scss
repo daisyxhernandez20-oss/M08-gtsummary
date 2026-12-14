@@ -1,0 +1,10 @@
+/*-- scss:defaults --*/
+$body-bg: #FFFFFF;
+$link-color: #1E4D2B;
+$presentation-heading-color: #1E4D2B;
+$presentation-heading-font: "Georgia", serif;
+$presentation-font-size-root: 34px;
+
+/*-- scss:rules --*/
+.reveal h2 { border-bottom: 3px solid #FFB81C; padding-bottom: 8px; }
+.reveal .callout { font-size: 0.9em; }

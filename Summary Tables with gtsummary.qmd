@@ -1,0 +1,343 @@
+---
+title: "Summary Tables with gtsummary"
+subtitle: "Revealjs Presentation | M08 Reflection"
+author: "Daisy Hernandez"
+institute: "IBM 6400, Cal Poly Pomona"
+date: "`r Sys.Date()`"
+title-slide-attributes:
+  data-background-color: "#1E4D2B"
+format: 
+  revealjs:
+    theme: [serif, custom.scss]
+    width: 1600
+    height: 900
+    footer: "M08 Reflection | Summary Tables with gtsummary"
+    logo: images/cpp_logo.png   # put any logo image in an images folder
+    transition: slide
+    transition-speed: default
+    incremental: false
+    toc: true
+    toc-depth: 1
+    slide-number: true
+    scrollable: true
+    smaller: true
+    code-fold: false
+    code-overflow: wrap
+    number-sections: false
+    number-depth: 5
+    embed-resources: true
+    css: styles.css
+bibliography: references.bib
+editor: visual
+execute: 
+  echo: true
+  warning: false
+  message: false
+  freeze: auto
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(tidyverse)
+library(gtsummary)
+library(gt)
+library(broom)
+
+theme_gtsummary_compact()
+
+# Practice dataset rebuilt from the GEF Adopt a STEAM Lab Campaign Analysis report.
+# Totals by source, payment method, and designation match the report (37 donations, $3,445).
+# Individual donation amounts are simulated because the raw Network for Good export was not available.
+gef_raw <- tribble(
+  ~source, ~channel_detail, ~payment_method, ~designation, ~amount,
+  "Adopt a STEAM Lab email", "Email", "Apple Pay", "Cullen Elementary", 60,
+  "Adopt a STEAM Lab email", "Email", "PayPal", "All Schools", 260,
+  "Adopt a STEAM Lab email", "Email", "Credit card", "All Schools", 450,
+  "Adopt a STEAM Lab email", "Email", "Google Pay", "No designation provided", 100,
+  "Adopt a STEAM Lab email", "Email", "Apple Pay", "Goddard Middle School", 150,
+  "Adopt a STEAM Lab email", "Email", "Credit card", "Sutherland Elementary", 25,
+  "Adopt a STEAM Lab email", "Email", "Apple Pay", "Stanton Elementary", 25,
+  "Adopt a STEAM Lab email", "Email", "Apple Pay", "All Schools", 225,
+  "Adopt a STEAM Lab email", "Email", "Apple Pay", "No designation provided", 25,
+  "Adopt a STEAM Lab email", "Email", "Credit card", "Sandburg Middle School", 500,
+  "Adopt a STEAM Lab email", "Email", "Credit card", "Sellers Elementary", 135,
+  "Adopt a STEAM Lab email", "Email", "Venmo", "All Schools", 25,
+  "National STEAM Day email", "Email", "Credit card", "Sellers Elementary", 40,
+  "National STEAM Day email", "Email", "Credit card", "La Fetra Elementary", 475,
+  "National STEAM Day email", "Email", "Venmo", "La Fetra Elementary", 25,
+  "National STEAM Day email", "Email", "Credit card", "All Schools", 25,
+  "National STEAM Day email", "Email", "Credit card", "No designation provided", 25,
+  "National STEAM Day email", "Email", "Venmo", "Goddard Middle School", 125,
+  "Farmers Market 1", "In person event", "PayPal", "Sutherland Elementary", 40,
+  "Farmers Market 1", "In person event", "Apple Pay", "Cullen Elementary", 120,
+  "Farmers Market 1", "In person event", "Zelle", "Sellers Elementary", 25,
+  "Farmers Market 1", "In person event", "Venmo", "No designation provided", 25,
+  "Farmers Market 1", "In person event", "Google Pay", "All Schools", 40,
+  "Farmers Market 1", "In person event", "Credit card", "Cullen Elementary", 25,
+  "Farmers Market 1", "In person event", "Venmo", "La Fetra Elementary", 25,
+  "Farmers Market 1", "In person event", "Apple Pay", "Cullen Elementary", 25,
+  "Bidwell Academic Event", "In person event", "Credit card", "Cullen Elementary", 50,
+  "Bidwell Academic Event", "In person event", "Credit card", "No designation provided", 25,
+  "Bidwell Academic Event", "In person event", "Google Pay", "No designation provided", 25,
+  "Bidwell Academic Event", "In person event", "Apple Pay", "All Schools", 25,
+  "Stanton LEGO Night", "In person event", "Apple Pay", "All Schools", 50,
+  "Stanton LEGO Night", "In person event", "Zelle", "Cullen Elementary", 25,
+  "Stanton LEGO Night", "In person event", "Apple Pay", "No designation provided", 25,
+  "National STEAM Day social media", "Social media", "Apple Pay", "La Fetra Elementary", 100,
+  "Check after Farmers Market contact", "In person event", "Check", "Goddard Middle School", 50,
+  "Farmers Market 2", "In person event", "Credit card", "All Schools", 25,
+  "Sellers LEGO Night", "In person event", "Credit card", "All Schools", 25
+)
+
+gef <- gef_raw |>
+  mutate(
+    channel = factor(if_else(channel_detail == "In person event", "In person event", "Online"),
+                     levels = c("In person event", "Online")),
+    pay_type = factor(if_else(payment_method == "Credit card", "Credit card", "Other method"),
+                      levels = c("Other method", "Credit card")),
+    designated = factor(if_else(designation == "No designation provided", "No", "Yes"),
+                        levels = c("No", "Yes"))
+  )
+```
+
+# Introduction {background-color="#F4F1E8"}
+
+## About This Reflection
+
+::::::: columns
+:::: {.column width="55%"}
+::: incremental
+- This deck reflects on **M08: Summary Tables with {gtsummary}**.
+- Each section restates the original prompt so any reader can follow along.
+- Sections 3 and 4 apply the package to our **MSDM CEP** data for the Glendora Education Foundation.
+:::
+::::
+
+:::: {.column width="45%"}
+::: callout-tip
+## Why gtsummary?
+
+It turns raw data and model objects into publication ready tables with a single pipe [@sjoberg2021].
+:::
+::::
+:::::::
+
+::: notes
+Welcome the audience. Explain that every prompt is shown first, followed by my response, so the deck works for readers who never saw the assignment.
+:::
+
+# Prompt 1: gtsummary Capabilities {transition="zoom"}
+
+## Prompt 1
+
+> *In Step 1, you have seen how to create a summary table and modify it for various statistical analyses. Summarize the package's capabilities as explained by the speaker. How may the {gtsummary} benefit you for your school work or career?*
+
+. . .
+
+::: incremental
+- `tbl_summary()` builds a descriptive "Table 1" that detects variable types automatically and reports means, medians, counts, and percentages.
+- Add on functions such as `add_p()`, `add_overall()`, `add_n()`, and `add_difference()` layer in statistical tests and totals without extra code.
+- `tbl_regression()` and `tbl_uvregression()` convert model objects into clean tables with odds ratios, confidence intervals, and p values.
+- Formatting helpers like `bold_labels()`, `modify_header()`, `tbl_merge()`, and `tbl_stack()` let me customize and combine tables.
+- For my work as a social media manager and MSDM student, it lets me present campaign and survey results to clients and professors in a professional, reproducible format.
+:::
+
+::: aside
+gtsummary prints through {gt} by default, but can also output to flextable, huxtable, and kable.
+:::
+
+::: notes
+Emphasize that the biggest benefit is time saved and reproducibility. Mention client reporting for freelance social media work.
+:::
+
+# Prompt 2: Dr. Sjoberg's Presentation {transition="convex"}
+
+## Prompt 2.1: gtsummary vs gt vs gtExtras
+
+> *2.1. How does it differ from gt and gtExtras?*
+
+::::::::: columns
+:::: {.column width="33%"}
+::: {.fragment .fade-up}
+### {gt}
+
+A grammar of tables for **displaying** any data frame beautifully [@iannone_gt]. It formats, but does not compute statistics.
+:::
+::::
+
+:::: {.column width="33%"}
+::: {.fragment .fade-up}
+### {gtExtras}
+
+Extends gt with **visual add ons** like sparklines, bar plots inside cells, and ready made themes [@mock_gtextras].
+:::
+::::
+
+:::: {.column width="33%"}
+::: {.fragment .fade-up}
+### {gtsummary}
+
+**Computes** summary statistics, tests, and model results, then hands a formatted table to gt for printing.
+:::
+::::
+:::::::::
+
+. . .
+
+In short, gt and gtExtras style tables, while gtsummary does the analysis and the styling together.[^1]
+
+[^1]: Dr. Daniel Sjoberg created gtsummary while working in biostatistics, where "Table 1" and regression tables are standard.
+
+## Prompt 2.2: Three New Things I Learned
+
+> *2.2. Give three things you learned newly that were not explained in the lecture in Step 1.*
+
+::: incremental
+1.  **`inline_text()`** pulls a statistic straight from a table into a sentence, so written results always match the table (I use it in Sections 3 and 4).
+2.  **Themes** like `theme_gtsummary_journal()`, `theme_gtsummary_compact()`, and `theme_gtsummary_language()` change the look of every table at once.
+3.  **`add_stat()` and `tbl_strata()`** let me add custom statistics and build stratified tables, which goes beyond the default tests.
+:::
+
+::: notes
+Point out that inline_text is the feature I found most useful because it prevents copy and paste errors.
+:::
+
+# Prompt 3: Cross Tabulation {transition="fade"}
+
+## Prompt 3
+
+> *Apply what you learned to your MSDM CEP data. Choose two appropriate variables for cross-tabulation and show if the two variables are associated or not. Use appropriate statistics to test if the two variables are associated. Code, produce the table, and interpret the result.*
+
+. . .
+
+**Data:** GEF Adopt a STEAM Lab campaign donations (n = 37).^[Practice dataset rebuilt from the GEF campaign analysis report. Totals by source, payment method, and designation match the report, but individual donation amounts are simulated because the raw Network for Good export was not available.]
+
+**Variables:** `channel` (Online vs In person event) and `pay_type` (Credit card vs Other method). Both are categorical, so I test independence with a chi square test, switching to **Fisher's exact test** when expected counts are below 5.
+
+## Cross Tabulation Code and Table {.scrollable}
+
+```{r}
+#| label: crosstab
+
+tbl_ct <- tbl_cross(
+  data = gef,
+  row = channel,
+  col = pay_type,
+  percent = "row",
+  label = list(channel ~ "Donation Channel", pay_type ~ "Payment Type")
+) |>
+  add_p(test = "fisher.test") |>
+  bold_labels() |>
+  modify_caption("**Table 1. Donation Channel by Payment Type**")
+
+tbl_ct
+```
+
+```{r}
+#| label: chisq
+#| echo: false
+
+tab <- table(gef$channel, gef$pay_type)
+chi <- suppressWarnings(chisq.test(tab, correct = FALSE))
+use_fisher <- any(chi$expected < 5)
+test_used <- if (use_fisher) fisher.test(tab) else chi
+p_val <- test_used$p.value
+cramer_v <- as.numeric(sqrt(chi$statistic / (sum(tab) * (min(dim(tab)) - 1))))
+pct_card <- prop.table(tab, 1)[, "Credit card"] * 100
+```
+
+## Interpretation
+
+::: {.incremental}
+- `r round(pct_card["Online"])`% of online donations used a credit card, compared with `r round(pct_card["In person event"])`% of in person event donations.
+- Test used: **`r if (use_fisher) "Fisher's exact test" else "Pearson's chi square test"`**, p = `r style_pvalue(p_val, digits = 3)`.
+- Because p is `r if (p_val < .05) "below" else "above"` 0.05, channel and payment type **`r if (p_val < .05) "are" else "are not"` significantly associated**.
+- Cramér's V = `r round(cramer_v, 2)`, a `r if (cramer_v < .1) "negligible" else if (cramer_v < .3) "weak" else if (cramer_v < .5) "moderate" else "strong"` association.
+- For GEF, this means `r if (p_val < .05) "payment options should be planned differently for events and online campaigns" else "donors use similar payment methods across channels, so GEF can keep the same payment options everywhere"`, though 37 donations is a small sample.
+:::
+
+
+# Prompt 4: Multiple Regression {transition="slide"}
+
+## Prompt 4
+
+> *Using the MSDM CEP data, run multiple regression. The dependent variable can be continuous or dichotomous. Regress a dependent variable on a set of independent variables. Code, produce the table, and interpret the result.*
+
+. . .
+
+**Model:** Donation `amount` (continuous, in dollars) regressed on `channel`, `pay_type`, and `designated` (whether the donor chose a school) using **multiple linear regression**.
+
+## Regression Code and Table {.scrollable}
+
+```{r}
+#| label: regression
+
+model <- lm(amount ~ channel + pay_type + designated, data = gef)
+
+tbl_uni <- gef |>
+  select(amount, channel, pay_type, designated) |>
+  tbl_uvregression(method = lm, y = amount) |>
+  bold_p()
+
+tbl_multi <- tbl_regression(
+  model,
+  label = list(channel ~ "Donation Channel", pay_type ~ "Payment Type", designated ~ "School Designated")
+) |>
+  add_glance_source_note(include = c(r.squared, adj.r.squared, nobs)) |>
+  bold_p() |>
+  bold_labels()
+
+tbl_merge(
+  tbls = list(tbl_uni, tbl_multi),
+  tab_spanner = c("**Univariable**", "**Multivariable**")
+) |>
+  modify_caption("**Table 2. Predictors of Donation Amount ($)**")
+```
+
+## Interpretation {.scrollable}
+
+```{r}
+#| label: reg-text
+#| echo: false
+
+fit <- glance(model)
+coefs <- tidy(model)
+sig <- coefs |> filter(term != "(Intercept)", p.value < .05)
+```
+
+::: {.incremental}
+- Each coefficient is the average difference in donation dollars compared with the reference group, holding the other variables constant.
+- Online vs in person: `r inline_text(tbl_multi, variable = channel, level = "Online")`.
+- Credit card vs other method: `r inline_text(tbl_multi, variable = pay_type, level = "Credit card")`.
+- School designated vs not: `r inline_text(tbl_multi, variable = designated, level = "Yes")`.
+- The model explains `r round(fit$r.squared * 100, 1)`% of the variation in donation amount (F p = `r style_pvalue(fit$p.value, digits = 3)`). Significant predictors at p < 0.05: **`r if (nrow(sig) > 0) paste(sig$term, collapse = ", ") else "none"`**.
+- For GEF, larger gifts appear to come through online appeals, which supports investing volunteer time in email campaigns. Because the amounts are simulated and n = 37, these results show the method rather than final findings.
+:::
+
+# Conclusion {background-color="#1E4D2B"}
+
+## Key Takeaways
+
+::: {.fragment .highlight-red}
+gtsummary saves time and removes copy and paste errors.
+:::
+
+::: {.fragment .fade-in}
+It bridges analysis and presentation in one reproducible pipeline.
+:::
+
+::: {.fragment .grow}
+I will use it for CEP deliverables and future client reports.
+:::
+
+## References
+
+::: {#refs}
+:::
+
+## Appendix
+
+- **GitHub Repo:** <https://github.com/daisyxhernandez20-oss/M08-gtsummary>
+- **GitHub Pages:** <https://daisyxhernandez20-oss.github.io/M08-gtsummary/>
